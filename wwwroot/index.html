@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enerji ve Balık Otomasyonu</title>
+  <!--__AGENT_BOOTSTRAP__-->
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="window-shell">
+    <!-- Custom Frameless Titlebar -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar__brand">
+        <div class="brand-emblem">FC</div>
+        <div>
+          <div class="brand-title">Enerji ve Balık Otomasyonu <span class="brand-version" id="appVersion">v1.0.0</span></div>
+          <div class="brand-subtitle">Yerel otomasyon paneli</div>
+        </div>
+      </div>
+
+      <div class="titlebar__status">
+        <span class="ws-indicator" id="wsBadge">WS: Bağlanıyor</span>
+      </div>
+
+      <div class="titlebar__controls">
+        <button class="win-btn" id="btnMinimize" title="Küçült">&#8211;</button>
+        <button class="win-btn" id="btnHideTray" title="Sistem Tepsisine Gizle">&#9660;</button>
+        <button class="win-btn win-btn--danger" id="btnQuit" title="Tamamen Çıkış Yap">&#10005;</button>
+      </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <div class="workspace">
+      <!-- Left Sidebar Navigation & Live Status -->
+      <aside class="sidebar">
+        <nav class="nav-menu">
+          <button class="nav-item active" data-tab="tab-dashboard">
+            <span class="nav-icon">&#9875;</span>
+            <span>Balık Filtresi &amp; Kontrol</span>
+          </button>
+          <button class="nav-item" data-tab="tab-timing">
+            <span class="nav-icon">&#9881;</span>
+            <span>Süre &amp; Random Ayarları</span>
+          </button>
+          <button class="nav-item" data-tab="tab-puzzle-proxy" style="display:none;">
+            <span class="nav-icon">&#9830;</span>
+            <span>Yapboz &amp; SOCKS5 Proxy</span>
+          </button>
+        </nav>
+
+        <!-- Primary Bot Action Card -->
+        <div class="bot-control-card">
+          <div class="bot-status-header">
+            <span class="status-dot" id="botStatusDot"></span>
+            <span class="status-label" id="botStatusText">Hazır (Beklemede)</span>
+          </div>
+          <div class="bot-action-buttons">
+            <button class="btn btn--primary" id="btnStartBot">&#9654; Botu Başlat (F5)</button>
+            <button class="btn btn--danger" id="btnStopBot" disabled>&#9632; Durdur (F6)</button>
+          </div>
+          <div class="quick-actions" style="display:none;">
+            <button class="btn btn--ghost btn--sm" id="btnGrillFish">Ateşte Izgara</button>
+            <button class="btn btn--ghost btn--sm" id="btnBuyBait">Yem Satın Al</button>
+          </div>
+          <button class="btn btn--accent btn--sm" id="btnOpenSimulator" style="display:none;">&#127918; Local Test Simülatörü Aç</button>
+        </div>
+
+        <!-- Telemetry Counters -->
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label">Olta Atışı</span>
+            <strong class="metric-value" id="metricSessionCasts">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Tutulan Balık</span>
+            <strong class="metric-value" id="metricCaughtFish">0</strong>
+          </div>
+          <div class="metric-box" style="grid-column: span 2;">
+            <span class="metric-label">Dakikada Atış Hızı (Atış / Dk)</span>
+            <strong class="metric-value" id="metricCpm">0.0</strong>
+          </div>
+          <div class="metric-box" style="display:none;">
+            <span class="metric-label">Yapboz</span>
+            <strong class="metric-value" id="metricPuzzle">0</strong>
+          </div>
+        </div>
+        <button class="btn btn--ghost btn--xs" id="btnResetMetrics">Sayaçları Sıfırla</button>
+      </aside>
+
+      <!-- Right Tab Panels -->
+      <main class="main-panel">
+        <!-- TAB 1: Dashboard & Fish Filter Matrix -->
+        <section class="tab-pane active" id="tab-dashboard">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Yem &amp; Hızlı Çalışma Ayarları</h2>
+                <p class="panel-desc">Aktif yem türünü seçin; yapılan her değişiklik anında kaydedilir.</p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn--sm" id="btnScanScreen" title="Ekrandaki pencere ve balık şablonlarını tarayıp loga yazar">Ekranı Test Et</button>
+                <button class="btn btn--accent btn--sm" id="btnSaveQuickConfig">Kaydet</button>
+              </div>
+            </div>
+            <div class="form-grid-3">
+              <label class="field">
+                <span>Kullanılacak Yem</span>
+                <select id="selBait">
+                  <option value="Solucan_100">Solucan (200'lü / 100'lü Paket)</option>
+                  <option value="Solucan_50">Solucan (50'li Paket)</option>
+                  <option value="Hamur">Balık Hamuru</option>
+                  <option value="Tatli_Su_Karidesi">Tatlı Su Karidesi</option>
+                  <option value="Minik_Balik">Minik Balık Yemi</option>
+                </select>
+              </label>
+              <label class="field" style="display:none;">
+                <span>Zırh / Animasyon İptali</span>
+                <select id="selArmor">
+                  <option value="Kesis_Plaka">Keşiş Plaka Zırh</option>
+                  <option value="Demir_Plaka">Demir Plaka Zırh</option>
+                  <option value="Aslan_Plaka">Aslan Plaka Zırh</option>
+                  <option value="Gok_Mavisi_Takim">Gök Mavisi Takım</option>
+                </select>
+              </label>
+              <label class="field" style="display:none;">
+                <span>Maksimum Kanal (CH)</span>
+                <input type="number" id="numMaxChannel" min="1" max="9" value="6" />
+              </label>
+              <label class="switch-row" style="align-self:end;padding-bottom:6px;">
+                <input type="checkbox" id="chkCatchAll" />
+                <span>Filtreye bakmadan <b>Bütün Balıkları Tut</b></span>
+              </label>
+              <label class="switch-row" style="align-self:end;padding-bottom:6px;">
+                <input type="checkbox" id="chkOpenCaught" checked />
+                <span>Tutulan balıkları envanterde <b>Otomatik Aç</b></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Hedef Balık &amp; Eşya Filtresi</h2>
+                <p class="panel-desc">Bilgi sekmesinde okunduğunda tutulacak balıkları işaretleyin; filtre dışı olanlar anında <b>X + Ctrl+G</b> ile pas geçilir.</p>
+              </div>
+              <div class="header-actions">
+                <button class="btn btn--ghost btn--sm" id="btnSelectAllFish">Tümünü Seç</button>
+                <button class="btn btn--ghost btn--sm" id="btnClearAllFish">Tümünü Kaldır</button>
+              </div>
+            </div>
+            <div class="fish-matrix" id="fishMatrix"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Timing & Preferences -->
+        <section class="tab-pane" id="tab-timing">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Süre &amp; Mikro-Random (İnsansı Geçiş) Ayarları</h2>
+                <p class="panel-desc">Yem takma, olta atma, çarpı (X) kapatma ve Ctrl+G binek bin-in süreleri sabit kalmaz; belirttiğiniz mikro-random aralığında her tur küçük farklarla değişir.</p>
+              </div>
+              <div class="header-actions">
+                <button class="btn btn--ghost btn--sm" id="btnExportJson">Ayarları Dışa Aktar</button>
+                <button class="btn btn--accent btn--sm" id="btnSaveTiming">Süreleri Kaydet</button>
+              </div>
+            </div>
+            <div class="form-grid-3">
+              <label class="field">
+                <span>Yem -&gt; Olta Atış Temel Süresi (ms)</span>
+                <input type="number" id="numBaitDelay" min="80" max="800" value="250" />
+              </label>
+              <label class="field">
+                <span>Çarpı (X) -&gt; Ctrl+G Geçiş Süresi (ms)</span>
+                <input type="number" id="numArmorDelay" min="90" max="350" value="130" />
+              </label>
+              <label class="field">
+                <span>Fare Hareket Hızı (1=En Hızlı, 10=Yavaş)</span>
+                <input type="number" id="numMouseSpeed" min="1" max="10" value="3" />
+              </label>
+              <label class="field">
+                <span>Mikro-Random Ek Süre Min (ms)</span>
+                <input type="number" id="numRandomMin" min="10" max="200" value="25" />
+              </label>
+              <label class="field">
+                <span>Mikro-Random Ek Süre Max (ms)</span>
+                <input type="number" id="numRandomMax" min="25" max="300" value="95" />
+              </label>
+              <label class="field" style="display:none;">
+                <span>Yapboz Hamle Gecikmesi (ms)</span>
+                <input type="number" id="numPuzzleDelay" min="20" max="2000" value="95" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>Görünüm &amp; Yardımcı Tercihler</h2>
+            </div>
+            <div class="switches-grid">
+              <label class="switch-row">
+                <input type="checkbox" id="chkMinimizeStart" />
+                <span>Otomasyon başladığında bu kontrol penceresini küçült</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkBaitLimit" />
+                <span>Yem harcama limiti: <input type="number" id="numBaitLimit" min="1" max="999999" step="50" style="width:90px;margin:0 6px;" /> yem kullanılınca durdur</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkCloseTrade" />
+                <span>Ticaret penceresi gelirse otomatik kapat</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkReviveOnDeath" />
+                <span>Karakter ölünce "Burada Yeniden Başla" ile dirilt</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="chkBuyBait" />
+                <span>Yem bittiğinde balıkçı marketi açıksa otomatik satın al (dükkânın açık olması gerekir)</span>
+              </label>
+              <label class="switch-row" style="display:none;">
+                <input type="checkbox" id="chkChangeChPlayer" />
+                <span>Yakına oyuncu geldiğinde kanal (CH) değiştir</span>
+              </label>
+              <label class="switch-row" style="display:none;">
+                <input type="checkbox" id="chkChangeChDeath" />
+                <span>Karakter öldüğünde yeniden doğup CH değiştir</span>
+              </label>
+              <label class="switch-row" style="display:none;">
+                <input type="checkbox" id="chkCancelAnim" />
+                <span>Ctrl+G ile olta animasyonunu iptal et</span>
+              </label>
+            </div>
+
+            <div class="folder-picker-bar" style="display:none;">
+              <div class="folder-info">
+                <span class="folder-label">Hedef İstemci Klasörü:</span>
+                <code id="txtTargetFolder">Henüz seçilmedi</code>
+              </div>
+              <button class="btn btn--ghost btn--sm" id="btnSelectFolder">Klasör Seç...</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Puzzle & Proxy -->
+        <section class="tab-pane" id="tab-puzzle-proxy">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Balık Yapboz (Puzzle) Çözücü Motoru</h2>
+                <p class="panel-desc">6x4 yapboz tahtasını tarar ve gelen parçaları en az hamleyle yerleştirir.</p>
+              </div>
+              <div class="header-actions">
+                <button class="btn btn--ghost btn--sm" id="btnScanPuzzle">Tahtayı Şimdi Tara</button>
+                <button class="btn btn--primary btn--sm" id="btnStartPuzzle">Yapboz Başlat</button>
+                <button class="btn btn--danger btn--sm" id="btnStopPuzzle" disabled>Yapboz Durdur</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>SOCKS5 Tünel &amp; Uygulama Yönlendirici</h2>
+                <p class="panel-desc">Yerel ağ veya özel SOCKS5 vekil sunucusu üzerinden bağlantı yönlendirme ayarları.</p>
+              </div>
+              <span class="status-pill" id="proxyStatusBadge">Devre Dışı</span>
+            </div>
+            <div class="form-grid-4">
+              <label class="field">
+                <span>SOCKS5 Sunucu (Host)</span>
+                <input type="text" id="txtProxyHost" value="127.0.0.1" />
+              </label>
+              <label class="field">
+                <span>Port</span>
+                <input type="number" id="numProxyPort" value="1080" />
+              </label>
+              <label class="field">
+                <span>Kullanıcı Adı (Opsiyonel)</span>
+                <input type="text" id="txtProxyUser" placeholder="boş bırakılabilir" />
+              </label>
+              <label class="field">
+                <span>Parola (Opsiyonel)</span>
+                <input type="password" id="txtProxyPass" placeholder="••••••••" />
+              </label>
+            </div>
+            <div class="header-actions" style="margin-top: 12px;">
+              <button class="btn btn--ghost btn--sm" id="btnVerifyProxy">Bağlantıyı Test Et</button>
+              <button class="btn btn--primary btn--sm" id="btnStartProxy">Proxy Başlat</button>
+              <button class="btn btn--danger btn--sm" id="btnStopProxy">Proxy Durdur</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live WebSocket Event & Telemetry Console -->
+        <section class="console-card">
+          <div class="console-header">
+            <span>Canlı Agent Telemetri &amp; Olay Günlüğü (WebSocket <code>/ws</code>)</span>
+            <code id="txtAgentEndpoint">http://127.0.0.1</code>
+          </div>
+          <div class="console-body" id="eventLogList"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
